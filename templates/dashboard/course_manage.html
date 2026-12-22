@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+
+{% block title %}Gérer · {{ cours.titre }} · EduFlex{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- Barre supérieure -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <a href="{% url 'dashboard' %}" class="text-xs font-semibold text-stone-500 hover:text-brand-700 transition">
+            ← Retour au tableau de bord
+        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'course_detail' cours.id %}" class="px-4 py-2 bg-white hover:bg-stone-50 border border-[#ECE7DF] rounded-full text-xs font-semibold text-stone-700 shadow-sm transition">
+                Aperçu étudiant
+            </a>
+            <form method="post" action="{% url 'teacher_course_delete' cours.id %}" onsubmit="return confirm('Supprimer définitivement ce cours ?');">
+                {% csrf_token %}
+                <button type="submit" class="px-4 py-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-full text-xs font-semibold text-rose-700 transition">
+                    Supprimer
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- Colonne gauche : Informations du cours, Quiz, Étudiants -->
+        <div class="lg:col-span-5 space-y-6">
+
+            <!-- Infos du cours -->
+            <div class="bg-white rounded-3xl p-6 border border-[#ECE7DF] shadow-soft space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-serif-soft font-bold text-lg text-stone-900">Paramètres du cours</h2>
+                    <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full {% if cours.est_publie %}bg-emerald-100 text-emerald-900{% else %}bg-amber-100 text-amber-900{% endif %}">
+                        {% if cours.est_publie %}Publié{% else %}Brouillon{% endif %}
+                    </span>
+                </div>
+
+                <form method="post" class="space-y-3">
+                    {% csrf_token %}
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-stone-700">{{ form.titre.label }}</label>
+                        {{ form.titre }}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-stone-700">{{ form.categorie.label }}</label>
+                        {{ form.categorie }}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-stone-700">{{ form.description.label }}</label>
+                        {{ form.description }}
+                    </div>
+                    <label class="flex items-center space-x-2 cursor-pointer pt-1">
+                        {{ form.est_publie }}
+                        <span class="text-xs font-semibold text-stone-700">{{ form.est_publie.label }}</span>
+                    </label>
+                    <button type="submit" class="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-full transition shadow-sm">
+                        Enregistrer
+                    </button>
+                </form>
+            </div>
+
+            <!-- Quiz du cours -->
+            <div class="bg-white rounded-3xl p-6 border border-[#ECE7DF] shadow-soft space-y-4">
+                <h2 class="font-serif-soft font-bold text-lg text-stone-900">Quiz du cours</h2>
+
+                <div class="space-y-2">
+                    {% for q in quizzes %}
+                    <div class="p-3 bg-[#FAF8F5] rounded-xl border border-[#ECE7DF] flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <p class="font-bold text-stone-800 truncate">{{ q.titre }}</p>
+                            <p class="text-[11px] text-stone-500">{{ q.questions.count }} question{{ q.questions.count|pluralize:"s" }} · {{ q.tentatives.count }} tentative{{ q.tentatives.count|pluralize:"s" }}</p>
+                        </div>
+                        <a href="{% url 'teacher_quiz_manage' q.id %}" class="px-3 py-1.5 bg-white border border-[#ECE7DF] hover:bg-stone-50 rounded-lg font-semibold text-stone-700 whitespace-nowrap">
+                            Gérer
+                        </a>
+                    </div>
+                    {% empty %}
+                    <p class="text-xs text-stone-400 italic">Aucun quiz pour ce cours.</p>
+                    {% endfor %}
+                </div>
+
+                <form method="post" action="{% url 'teacher_quiz_create' cours.id %}" class="pt-3 border-t border-[#F2ECE3] space-y-3">
+                    {% csrf_token %}
+                    <p class="text-xs font-bold text-stone-700">Ajouter un quiz</p>
+                    {{ quiz_form.titre }}
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-stone-500 mb-1">Durée (min)</label>
+                            {{ quiz_form.duree_minutes }}
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-stone-500 mb-1">Tentatives max</label>
+                            {{ quiz_form.nb_tentatives_max }}
+                        </div>
+                    </div>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                        {{ quiz_form.afficher_correction }}
+                        <span class="text-xs text-stone-700">{{ quiz_form.afficher_correction.label }}</span>
+                    </label>
+                    <button type="submit" class="w-full py-2 bg-amber-400 hover:bg-amber-300 text-stone-900 text-xs font-bold rounded-full transition">
+                        + Créer le quiz
+                    </button>
+                </form>
+            </div>
+
+            <!-- Étudiants inscrits -->
+            <div class="bg-white rounded-3xl p-6 border border-[#ECE7DF] shadow-soft space-y-4">
+                <h2 class="font-serif-soft font-bold text-lg text-stone-900">Étudiants inscrits ({{ inscriptions.count }})</h2>
+                <div class="space-y-3">
+                    {% for insc in inscriptions %}
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-semibold text-stone-800">{{ insc.etudiant.display_name }}</span>
+                            <span class="font-bold text-brand-700">{{ insc.progression_pourcentage }} %</span>
+                        </div>
+                        <div class="w-full bg-stone-100 rounded-full h-1.5 overflow-hidden">
+                            <div class="bg-brand-500 h-1.5 rounded-full" style="width: {{ insc.progression_pourcentage }}%;"></div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-xs text-stone-400 italic">Aucun étudiant inscrit pour le moment.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Colonne droite : Sections, Modules, Contenus -->
+        <div class="lg:col-span-7 space-y-6">
+
+            <div class="bg-white rounded-3xl p-6 border border-[#ECE7DF] shadow-soft space-y-4">
+                <h2 class="font-serif-soft font-bold text-lg text-stone-900">Programme du cours</h2>
+
+                <!-- Ajouter une section -->
+                <form method="post" action="{% url 'teacher_section_add' cours.id %}" class="p-4 bg-[#FAF8F5] rounded-2xl border border-[#ECE7DF] grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                    {% csrf_token %}
+                    <div class="sm:col-span-7 space-y-1">
+                        <label class="block text-[11px] font-bold text-stone-600">Nouvelle section</label>
+                        {{ section_form.titre }}
+                    </div>
+                    <div class="sm:col-span-2 space-y-1">
+                        <label class="block text-[11px] font-bold text-stone-600">Ordre</label>
+                        {{ section_form.ordre }}
+                    </div>
+                    <div class="sm:col-span-3">
+                        <button type="submit" class="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-xl transition">
+                            + Section
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Sections existantes -->
+                <div class="space-y-5 pt-2">
+                    {% for section in sections %}
+                    <div class="border border-[#ECE7DF] rounded-2xl p-4 space-y-4">
+                        <div class="flex items-center justify-between gap-2 border-b border-[#F2ECE3] pb-2">
+                            <h3 class="font-bold text-sm text-stone-900">Section {{ section.ordre }} · {{ section.titre }}</h3>
+                            <form method="post" action="{% url 'teacher_section_delete' section.id %}" onsubmit="return confirm('Supprimer cette section et ses modules ?');">
+                                {% csrf_token %}
+                                <button type="submit" class="text-[11px] text-rose-600 hover:underline font-semibold">Supprimer</button>
+                            </form>
+                        </div>
+
+                        <!-- Modules de la section -->
+                        <div class="space-y-3">
+                            {% for mod in section.modules.all %}
+                            <div class="bg-[#FAF8F5] rounded-xl p-3.5 border border-[#ECE7DF] space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="font-semibold text-xs text-stone-800">Module {{ mod.ordre }} · {{ mod.titre }}</p>
+                                    <form method="post" action="{% url 'teacher_module_delete' mod.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="text-[11px] text-rose-600 hover:underline">Supprimer</button>
+                                    </form>
+                                </div>
+
+                                <!-- Contenus existants -->
+                                {% if mod.contenus.all %}
+                                <div class="space-y-1.5">
+                                    {% for c in mod.contenus.all %}
+                                    <div class="bg-white rounded-lg px-3 py-2 border border-[#ECE7DF] flex items-center justify-between gap-2 text-[11px]">
+                                        <span class="truncate text-stone-700">
+                                            <strong class="uppercase text-brand-700">{{ c.get_type_contenu_display }}</strong>
+                                            {% if c.type_contenu == 'texte' %} · {{ c.texte|truncatechars:60 }}
+                                            {% elif c.type_contenu == 'video' %} · {{ c.url_video }}
+                                            {% elif c.fichier_pdf %} · {{ c.fichier_pdf.name }}{% endif %}
+                                        </span>
+                                        <form method="post" action="{% url 'teacher_content_delete' c.id %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="text-stone-400 hover:text-rose-600 font-bold">&times;</button>
+                                        </form>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+
+                                <!-- Ajouter une ressource -->
+                                <details class="text-xs">
+                                    <summary class="cursor-pointer font-semibold text-brand-700 hover:underline">+ Ajouter une ressource (texte, PDF ou vidéo)</summary>
+                                    <form method="post" action="{% url 'teacher_content_add' mod.id %}" enctype="multipart/form-data" class="mt-3 p-3 bg-white rounded-xl border border-[#ECE7DF] space-y-2.5">
+                                        {% csrf_token %}
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-stone-600 mb-1">Type</label>
+                                            {{ contenu_form.type_contenu }}
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-stone-600 mb-1">Texte (si Texte)</label>
+                                            {{ contenu_form.texte }}
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-stone-600 mb-1">Fichier PDF (si PDF)</label>
+                                            {{ contenu_form.fichier_pdf }}
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-stone-600 mb-1">URL vidéo (si Vidéo)</label>
+                                            {{ contenu_form.url_video }}
+                                        </div>
+                                        <button type="submit" class="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white text-[11px] font-bold rounded-full transition">
+                                            Enregistrer la ressource
+                                        </button>
+                                    </form>
+                                </details>
+                            </div>
+                            {% empty %}
+                            <p class="text-[11px] text-stone-400 italic">Aucun module dans cette section.</p>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Ajouter un module -->
+                        <form method="post" action="{% url 'teacher_module_add' section.id %}" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center pt-2 border-t border-[#F2ECE3]">
+                            {% csrf_token %}
+                            <div class="sm:col-span-7">{{ module_form.titre }}</div>
+                            <div class="sm:col-span-2">{{ module_form.ordre }}</div>
+                            <div class="sm:col-span-3">
+                                <button type="submit" class="w-full py-2.5 bg-white hover:bg-stone-50 border border-[#ECE7DF] text-brand-700 text-xs font-bold rounded-xl transition">
+                                    + Module
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    {% empty %}
+                    <p class="text-xs text-stone-400 italic text-center py-6">Ajoutez votre première section pour structurer ce cours.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

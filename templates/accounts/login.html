@@ -21,6 +21,9 @@
 
         <form method="post" action="{% url 'login' %}" class="space-y-4">
             {% csrf_token %}
+            {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
             
             <div class="space-y-1">
                 <label for="username" class="block text-xs font-bold text-stone-700">Nom d'utilisateur</label>

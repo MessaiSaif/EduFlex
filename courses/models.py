@@ -1,3 +1,5 @@
+from urllib.parse import parse_qs, urlparse
+
 from django.conf import settings
 from django.db import models
 
@@ -95,6 +97,27 @@ class Contenu(models.Model):
 
     def __str__(self):
         return f"{self.module} ({self.type_contenu})"
+
+    @property
+    def youtube_embed_url(self):
+        """Return a safe YouTube embed URL for watch/youtu.be/embed links, or None."""
+        if not self.url_video:
+            return None
+        parsed = urlparse(self.url_video.strip())
+        host = parsed.netloc.lower()
+        video_id = None
+        if "youtu.be" in host:
+            video_id = parsed.path.strip("/").split("/")[0]
+        elif "youtube.com" in host or "youtube-nocookie.com" in host:
+            if parsed.path.startswith("/embed/"):
+                video_id = parsed.path.split("/embed/", 1)[1].split("/")[0]
+            elif parsed.path == "/watch":
+                video_id = parse_qs(parsed.query).get("v", [None])[0]
+            elif parsed.path.startswith("/shorts/"):
+                video_id = parsed.path.split("/shorts/", 1)[1].split("/")[0]
+        if video_id and all(c.isalnum() or c in "-_" for c in video_id):
+            return f"https://www.youtube.com/embed/{video_id}"
+        return None
 
 
 class Inscription(models.Model):

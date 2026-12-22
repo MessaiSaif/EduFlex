@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block title %}Catalogue des cours · EduFlex{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+
+    <!-- En-tête du catalogue -->
+    <div class="text-center max-w-2xl mx-auto space-y-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-coral-500">
+            EXPLORER LE SAVOIR
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-serif-soft font-bold text-stone-900">
+            Tous nos cours pour progresser sereinement
+        </h1>
+        <p class="text-stone-600 text-sm sm:text-base leading-relaxed">
+            Parcourez nos formations, consultez le programme et avancez à votre rythme, module après module.
+        </p>
+    </div>
+
+    <!-- Barre de recherche et filtres par catégorie -->
+    <div class="bg-white rounded-3xl p-5 border border-[#ECE7DF] shadow-soft space-y-4">
+        <form method="get" action="{% url 'course_list' %}" class="flex flex-col sm:flex-row items-center gap-3">
+            <div class="relative flex-grow w-full">
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="Rechercher un cours, un sujet ou un enseignant..."
+                    class="w-full pl-11 pr-4 py-3 bg-[#FAF8F5] border border-[#ECE7DF] rounded-full text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition"
+                >
+                <div class="absolute left-4 top-3.5 text-stone-400 pointer-events-none">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+            </div>
+
+            {% if selected_cat %}
+                <input type="hidden" name="cat" value="{{ selected_cat }}">
+            {% endif %}
+
+            <button type="submit" class="w-full sm:w-auto px-6 py-3 bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm rounded-full transition shadow-sm">
+                Rechercher
+            </button>
+            {% if search_query or selected_cat %}
+                <a href="{% url 'course_list' %}" class="text-xs text-stone-500 hover:text-stone-800 underline px-2 whitespace-nowrap">
+                    Réinitialiser
+                </a>
+            {% endif %}
+        </form>
+
+        {% if categories %}
+        <div class="flex items-center gap-2 overflow-x-auto pt-2 pb-1 text-xs">
+            <span class="text-stone-400 font-medium whitespace-nowrap mr-1">Filtrer par :</span>
+            <a href="{% url 'course_list' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}"
+               class="px-4 py-1.5 rounded-full font-semibold transition whitespace-nowrap {% if not selected_cat %}bg-brand-700 text-white shadow-sm{% else %}bg-[#FAF8F5] text-stone-600 hover:bg-stone-100 border border-[#ECE7DF]{% endif %}">
+                Tous les cours
+            </a>
+            {% for cat in categories %}
+            <a href="{% url 'course_list' %}?cat={{ cat|urlencode }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}"
+               class="px-4 py-1.5 rounded-full font-semibold transition whitespace-nowrap {% if selected_cat|lower == cat|lower %}bg-brand-700 text-white shadow-sm{% else %}bg-[#FAF8F5] text-stone-600 hover:bg-stone-100 border border-[#ECE7DF]{% endif %}">
+                {{ cat }}
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Grille des cours -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for item in cours_cards %}
+        {% with cours=item.cours progression=item.progression %}
+        <div class="bg-white rounded-2xl border border-[#ECE7DF] shadow-soft overflow-hidden flex flex-col group hover:shadow-floating transition duration-300">
+
+            <div class="relative h-28 p-4 flex flex-col justify-between overflow-hidden" style="{{ cours.theme_color.header_bg }}">
+                <div class="flex items-center justify-between gap-2 z-10">
+                    <span class="text-[11px] font-semibold text-white px-3 py-1 rounded-full backdrop-blur-sm" style="background: {{ cours.theme_color.badge_bg }};">
+                        {{ cours.categorie|default:"Formation" }}
+                    </span>
+                    {% if progression is not None %}
+                    <span class="text-[11px] font-bold text-white bg-black/25 px-2.5 py-0.5 rounded-full">
+                        {{ progression }} %
+                    </span>
+                    {% endif %}
+                </div>
+                <span class="absolute -right-2 -bottom-6 font-serif-soft font-bold text-8xl pointer-events-none select-none" style="color: {{ cours.theme_color.watermark }};">
+                    {{ cours.initial_letter }}
+                </span>
+            </div>
+
+            <div class="p-5 flex-grow flex flex-col justify-between space-y-4">
+                <div>
+                    <a href="{% url 'course_detail' cours.id %}" class="block font-bold text-stone-900 text-lg group-hover:text-brand-700 transition leading-snug">
+                        {{ cours.titre }}
+                    </a>
+                    <p class="text-xs text-stone-500 mt-2 line-clamp-3 leading-relaxed">
+                        {{ cours.description|default:"Un cours structuré avec des supports pédagogiques et des quiz corrigés." }}
+                    </p>
+                </div>
+
+                <div class="space-y-3 pt-3 border-t border-[#F2ECE3]">
+                    {% if progression is not None %}
+                    <div class="w-full bg-stone-100 rounded-full h-1.5 overflow-hidden">
+                        <div class="bg-brand-500 h-1.5 rounded-full transition-all duration-500" style="width: {{ progression }}%;"></div>
+                    </div>
+                    {% endif %}
+
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-6 h-6 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center text-[10px]">
+                                {{ cours.enseignant.initial }}
+                            </div>
+                            <span class="font-medium text-stone-700">{{ cours.enseignant.display_name }}</span>
+                        </div>
+                        <span class="text-stone-500 font-medium">{{ cours.total_modules }} module{{ cours.total_modules|pluralize:"s" }}</span>
+                    </div>
+
+                    <a href="{% url 'course_detail' cours.id %}" class="w-full py-2.5 px-4 bg-[#FAF8F5] border border-[#ECE7DF] text-stone-800 font-semibold text-xs rounded-xl transition flex items-center justify-center space-x-2 hover:bg-brand-700 hover:text-white hover:border-transparent shadow-sm">
+                        <span>{% if progression is not None %}Reprendre le cours{% else %}Consulter le programme{% endif %}</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+        {% endwith %}
+        {% empty %}
+        <div class="col-span-full py-16 text-center space-y-3 bg-white rounded-3xl border border-[#ECE7DF] p-8">
+            <h3 class="font-serif-soft text-xl font-bold text-stone-800">Aucun cours trouvé</h3>
+            <p class="text-stone-500 text-sm max-w-md mx-auto">
+                {% if search_query or selected_cat %}
+                    Essayez un autre mot-clé ou réinitialisez les filtres pour afficher tous les cours publiés.
+                {% else %}
+                    Aucun cours n'est encore publié. Revenez bientôt !
+                {% endif %}
+            </p>
+            {% if search_query or selected_cat %}
+            <div class="pt-2">
+                <a href="{% url 'course_list' %}" class="px-5 py-2.5 bg-brand-700 text-white rounded-full text-xs font-semibold hover:bg-brand-800 transition inline-block">
+                    Voir tous les cours
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

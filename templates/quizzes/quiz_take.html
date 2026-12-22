@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ quiz.titre }} · Quiz EduFlex{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+
+    <div class="text-xs text-stone-500">
+        <a href="{% url 'course_detail' quiz.cours.id %}" class="hover:text-brand-700 font-semibold transition">
+            ← Retour au cours « {{ quiz.cours.titre }} »
+        </a>
+    </div>
+
+    <!-- En-tête du quiz -->
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-[#ECE7DF] shadow-soft space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-coral-500">
+                TEST DE CONNAISSANCES
+            </span>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-medium text-stone-600 bg-[#FAF8F5] border border-[#ECE7DF] px-3 py-1 rounded-full">
+                    {{ questions|length }} question{{ questions|length|pluralize:"s" }}
+                </span>
+                {% if remaining_attempts is not None %}
+                <span class="font-medium text-stone-600 bg-[#FAF8F5] border border-[#ECE7DF] px-3 py-1 rounded-full">
+                    {{ remaining_attempts }} tentative{{ remaining_attempts|pluralize:"s" }} restante{{ remaining_attempts|pluralize:"s" }}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl font-serif-soft font-bold text-stone-900">
+            {{ quiz.titre }}
+        </h1>
+
+        <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+            Prenez votre temps. Ce quiz est conçu pour consolider vos acquis et vous donner un retour clair dès la validation.
+        </p>
+
+        {% if quiz.duree_minutes %}
+        <div id="timer-box" class="inline-flex items-center space-x-2 text-xs font-semibold text-amber-800 bg-amber-50 px-4 py-2 rounded-full border border-amber-200">
+            <span>Temps restant :</span>
+            <span id="quiz-timer" data-minutes="{{ quiz.duree_minutes }}" class="font-mono font-bold">{{ quiz.duree_minutes }}:00</span>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if questions %}
+    <form id="quiz-form" method="post" action="{% url 'quiz_take' quiz.id %}" class="space-y-6">
+        {% csrf_token %}
+
+        {% for question in questions %}
+        <div class="bg-white rounded-3xl p-6 sm:p-7 border border-[#ECE7DF] shadow-soft space-y-4">
+            <div class="flex items-start justify-between gap-4">
+                <div class="space-y-1">
+                    <span class="text-[11px] font-bold text-brand-700 uppercase tracking-wide">
+                        Question {{ forloop.counter }} sur {{ questions|length }} · {% if question.type_question == 'multiple' %}Choix multiples{% else %}Choix unique{% endif %}
+                    </span>
+                    <h3 class="text-base font-bold text-stone-900 leading-snug">
+                        {{ question.enonce }}
+                    </h3>
+                </div>
+                <span class="text-xs text-stone-500 font-medium whitespace-nowrap bg-[#FAF8F5] px-2.5 py-1 rounded-full border border-[#ECE7DF]">
+                    {{ question.points }} pt{{ question.points|pluralize:"s" }}
+                </span>
+            </div>
+
+            <div class="space-y-2 pt-1">
+                {% for option in question.options.all %}
+                <label class="flex items-center p-3.5 rounded-2xl border border-[#ECE7DF] hover:border-brand-300 hover:bg-brand-50/40 cursor-pointer transition">
+                    {% if question.type_question == 'unique' %}
+                        <input type="radio" name="question_{{ question.id }}" value="{{ option.id }}" class="w-4 h-4 text-brand-700 border-stone-300 focus:ring-brand-500 mr-3 flex-shrink-0">
+                    {% else %}
+                        <input type="checkbox" name="question_{{ question.id }}" value="{{ option.id }}" class="w-4 h-4 text-brand-700 border-stone-300 rounded focus:ring-brand-500 mr-3 flex-shrink-0">
+                    {% endif %}
+                    <span class="text-xs sm:text-sm text-stone-800">{{ option.texte }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+            <a href="{% url 'course_detail' quiz.cours.id %}" class="px-6 py-3 bg-[#FAF8F5] hover:bg-stone-100 border border-[#ECE7DF] rounded-full text-xs font-semibold text-stone-700 transition">
+                ← Retour au cours
+            </a>
+
+            <button type="submit" class="px-8 py-3.5 bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm rounded-full transition shadow-soft">
+                Valider mes réponses
+            </button>
+        </div>
+    </form>
+    {% else %}
+    <div class="bg-white rounded-3xl p-10 border border-[#ECE7DF] shadow-soft text-center space-y-3">
+        <h3 class="font-serif-soft text-xl font-bold text-stone-800">Questions en cours de préparation</h3>
+        <p class="text-xs text-stone-500">Ce quiz ne contient pas encore de questions.</p>
+        <div class="pt-2">
+            <a href="{% url 'course_detail' quiz.cours.id %}" class="px-5 py-2.5 bg-brand-700 text-white rounded-full text-xs font-semibold inline-block">
+                Retour au cours
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if quiz.duree_minutes and questions %}
+<script>
+    (function () {
+        const timerEl = document.getElementById("quiz-timer");
+        const timerBox = document.getElementById("timer-box");
+        const form = document.getElementById("quiz-form");
+        if (!timerEl || !form) return;
+
+        let remaining = parseInt(timerEl.dataset.minutes, 10) * 60;
+        if (isNaN(remaining) || remaining <= 0) return;
+
+        function render() {
+            const mins = Math.floor(remaining / 60);
+            const secs = remaining % 60;
+            timerEl.textContent = mins + ":" + String(secs).padStart(2, "0");
+            if (remaining <= 60 && timerBox) {
+                timerBox.classList.remove("text-amber-800", "bg-amber-50", "border-amber-200");
+                timerBox.classList.add("text-rose-800", "bg-rose-50", "border-rose-200");
+            }
+        }
+
+        render();
+        const interval = setInterval(function () {
+            remaining -= 1;
+            if (remaining <= 0) {
+                clearInterval(interval);
+                timerEl.textContent = "0:00";
+                form.submit();
+                return;
+            }
+            render();
+        }, 1000);
+    })();
+</script>
+{% endif %}
+{% endblock %}

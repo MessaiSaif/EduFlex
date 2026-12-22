@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Résultat · {{ quiz.titre }} · EduFlex{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+
+    <!-- Carte Résultat -->
+    <div class="bg-white rounded-3xl p-8 border border-[#ECE7DF] shadow-floating text-center space-y-5">
+        <div class="w-16 h-16 mx-auto rounded-full flex items-center justify-center text-xl font-bold shadow-inner
+            {% if tentative.reussi %}bg-emerald-100 text-emerald-700{% else %}bg-amber-100 text-amber-700{% endif %}">
+            {% if tentative.reussi %}✓{% else %}!{% endif %}
+        </div>
+
+        <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-coral-500">
+                {% if tentative.reussi %}FÉLICITATIONS{% else %}BEL EFFORT{% endif %}
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-serif-soft font-bold text-stone-900 mt-1">
+                {{ quiz.titre }}
+            </h1>
+            <p class="text-xs sm:text-sm text-stone-500 mt-2 max-w-md mx-auto">
+                {% if tentative.reussi %}
+                    Vous avez validé ce quiz avec succès. Continuez sur cette belle lancée !
+                {% else %}
+                    Chaque essai aide à progresser. Relisez les notions du cours et réessayez à votre rythme.
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="p-6 bg-[#FAF8F5] rounded-2xl border border-[#ECE7DF] max-w-xs mx-auto">
+            <span class="text-4xl font-serif-soft font-bold {% if tentative.reussi %}text-emerald-700{% else %}text-amber-700{% endif %}">
+                {{ tentative.score }} %
+            </span>
+            <p class="text-xs text-stone-500 mt-1">
+                {% if tentative.reussi %}Quiz validé{% else %}Seuil de réussite : {{ pass_threshold }} %{% endif %}
+            </p>
+            {% if quiz.nb_tentatives_max %}
+            <p class="text-[11px] text-stone-400 mt-2">
+                Tentative {{ attempts_used }} / {{ quiz.nb_tentatives_max }}
+            </p>
+            {% endif %}
+        </div>
+
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <a href="{% url 'course_detail' quiz.cours.id %}" class="px-6 py-3 bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs rounded-full transition shadow-soft">
+                Retour au cours
+            </a>
+            {% if can_retry %}
+            <a href="{% url 'quiz_take' quiz.id %}" class="px-6 py-3 bg-amber-400 hover:bg-amber-300 text-stone-900 font-bold text-xs rounded-full transition shadow-sm">
+                Réessayer{% if remaining_attempts is not None %} ({{ remaining_attempts }}){% endif %}
+            </a>
+            {% endif %}
+            <a href="{% url 'dashboard' %}" class="px-6 py-3 bg-white hover:bg-stone-50 border border-[#ECE7DF] text-stone-700 font-semibold text-xs rounded-full transition shadow-sm">
+                Tableau de bord
+            </a>
+        </div>
+    </div>
+
+    <!-- Correction détaillée -->
+    {% if show_correction and question_results %}
+    <div class="space-y-4">
+        <h2 class="text-xl font-serif-soft font-bold text-stone-900">Correction détaillée</h2>
+
+        {% for item in question_results %}
+        <div class="bg-white rounded-3xl p-6 border border-[#ECE7DF] shadow-soft space-y-3">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wide {% if item.is_correct %}text-emerald-700{% else %}text-rose-600{% endif %}">
+                        Question {{ forloop.counter }} · {% if item.is_correct %}Correcte{% else %}À revoir{% endif %}
+                    </span>
+                    <h3 class="text-sm sm:text-base font-bold text-stone-900 mt-0.5">{{ item.question.enonce }}</h3>
+                </div>
+                <span class="text-xs text-stone-400 whitespace-nowrap">{{ item.question.points }} pt{{ item.question.points|pluralize:"s" }}</span>
+            </div>
+
+            <div class="space-y-2">
+                {% for opt_item in item.options %}
+                <div class="p-3 rounded-xl border text-xs sm:text-sm flex items-center justify-between gap-3
+                    {% if opt_item.option.est_correcte %}bg-emerald-50 border-emerald-200 text-emerald-900
+                    {% elif opt_item.chosen %}bg-rose-50 border-rose-200 text-rose-900
+                    {% else %}bg-[#FAF8F5] border-[#ECE7DF] text-stone-600{% endif %}">
+                    <span>{{ opt_item.option.texte }}</span>
+                    <span class="text-[11px] font-semibold whitespace-nowrap">
+                        {% if opt_item.option.est_correcte and opt_item.chosen %}Bonne réponse ✓
+                        {% elif opt_item.option.est_correcte %}Attendue
+                        {% elif opt_item.chosen %}Votre choix
+                        {% endif %}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
