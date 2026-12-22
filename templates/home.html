@@ -1,0 +1,299 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}EduFlex · Apprendre à votre rythme, enseigner avec plaisir{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-16">
+
+    <!-- 1. SECTION HERO & CARTES FLOTTANTES -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center pt-4">
+        
+        <!-- Colonne Gauche : Titre humanisé et promesses -->
+        <div class="lg:col-span-7 space-y-6">
+            <div class="inline-block">
+                <span class="text-xs font-bold uppercase tracking-wider text-coral-500 font-sans">
+                    {% if user.is_authenticated %}
+                        CONTENT DE VOUS REVOIR, {{ user.first_name|default:user.username|upper }} !
+                    {% else %}
+                        BIENVENUE SUR EDUFLEX !
+                    {% endif %}
+                </span>
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl font-serif-soft font-bold text-stone-900 leading-[1.18]">
+                Apprenez à votre rythme,<br>
+                <span class="text-brand-700 italic">enseignez avec plaisir.</span>
+            </h1>
+
+            <p class="text-stone-600 text-base sm:text-lg leading-relaxed max-w-xl">
+                Des cours clairs, des quiz bienveillants et un suivi qui vous encourage. 
+                Pas de pression : un module après l'autre, et on vous montre tout le chemin parcouru.
+            </p>
+
+            <div class="pt-2 flex flex-wrap items-center gap-4">
+                <a href="#cours" class="px-8 py-3.5 bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm rounded-full transition shadow-soft inline-flex items-center space-x-2">
+                    <span>Découvrir les cours</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                    </svg>
+                </a>
+            </div>
+
+            <!-- Liste des atouts avec checkmarks verts -->
+            <div class="pt-3 flex flex-wrap gap-y-2 gap-x-6 text-xs text-stone-600 font-medium">
+                <div class="flex items-center space-x-1.5">
+                    <span class="text-brand-500 font-bold">✓</span>
+                    <span>Cours en texte, PDF et vidéo</span>
+                </div>
+                <div class="flex items-center space-x-1.5">
+                    <span class="text-brand-500 font-bold">✓</span>
+                    <span>Quiz corrigés tout de suite</span>
+                </div>
+                <div class="flex items-center space-x-1.5">
+                    <span class="text-brand-500 font-bold">✓</span>
+                    <span>Progression visible</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonne Droite : Cartes flottantes d'encouragement -->
+        <div class="lg:col-span-5 relative">
+            <div class="relative w-full h-[360px] flex items-center justify-center">
+                
+                <!-- Carte 1 : Prochain module dynamique -->
+                <div class="absolute top-2 right-2 w-72 bg-white rounded-2xl p-4 shadow-floating border border-[#ECE7DF] z-20 transform hover:-translate-y-1 transition duration-300">
+                    <span class="text-[10px] font-bold tracking-wider uppercase text-coral-500">PROCHAIN MODULE</span>
+                    <h4 class="text-sm font-bold text-stone-900 mt-1 line-clamp-1">
+                        {% if prochain_module_info %}
+                            {{ prochain_module_info.module.titre }}
+                        {% else %}
+                            Les relations entre modèles
+                        {% endif %}
+                    </h4>
+                    
+                    <!-- Barre de progression -->
+                    <div class="w-full bg-stone-100 rounded-full h-1.5 mt-3 overflow-hidden">
+                        <div class="bg-brand-500 h-1.5 rounded-full" style="width: {% if prochain_module_info %}{{ prochain_module_info.pourcentage }}{% else %}38{% endif %}%;"></div>
+                    </div>
+                    
+                    <p class="text-[11px] text-stone-500 mt-2 flex items-center">
+                        <span class="w-2 h-2 rounded-full bg-coral-500 mr-1.5"></span>
+                        {% if prochain_module_info %}
+                            Plus que {{ prochain_module_info.restants }} module{{ prochain_module_info.restants|pluralize:"s" }} pour finir le cours
+                        {% else %}
+                            Suivi en temps réel de votre progression
+                        {% endif %}
+                    </p>
+                </div>
+
+                <!-- Carte 2 : Quiz du jour -->
+                <div class="absolute top-36 right-0 w-64 bg-white rounded-2xl p-4 shadow-floating border border-[#ECE7DF] z-10 transform hover:-translate-y-1 transition duration-300">
+                    <span class="text-[10px] font-bold tracking-wider uppercase text-coral-500">QUIZ DU JOUR</span>
+                    <h4 class="text-sm font-bold text-stone-900 mt-1">Évaluation formative</h4>
+                    <p class="text-[11px] text-stone-500 mt-1">Correction immédiate et bienveillante</p>
+                </div>
+
+                <!-- Carte 3 : Bravo ! -->
+                <div class="absolute bottom-4 left-4 w-60 bg-white rounded-2xl p-4 shadow-floating border border-[#ECE7DF] z-20 transform hover:-translate-y-1 transition duration-300">
+                    <h4 class="text-base font-serif-soft font-bold text-stone-900">Bravo !</h4>
+                    <p class="text-xs text-stone-600 mt-1">
+                        {% if modules_termines_semaine %}
+                            {{ modules_termines_semaine }} module{{ modules_termines_semaine|pluralize:"s" }} validé{{ modules_termines_semaine|pluralize:"s" }}
+                        {% else %}
+                            Chaque étape compte dans votre parcours
+                        {% endif %}
+                    </p>
+                </div>
+
+                <!-- Fond décoratif doux -->
+                <div class="absolute w-72 h-72 rounded-full bg-amber-100/40 filter blur-3xl -z-10"></div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- 2. BANDEAU DE STATISTIQUES RÉELLES DE LA BASE DE DONNÉES -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+        <div class="bg-white rounded-2xl p-5 border border-[#ECE7DF] shadow-soft">
+            <span class="text-2xl font-serif-soft font-bold text-brand-700">{{ stats.cours_publies }}</span>
+            <p class="text-xs text-stone-600 mt-0.5 font-medium">cours publié{{ stats.cours_publies|pluralize:"s" }}</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-[#ECE7DF] shadow-soft">
+            <span class="text-2xl font-serif-soft font-bold text-brand-700">{{ stats.enseignants }}</span>
+            <p class="text-xs text-stone-600 mt-0.5 font-medium">enseignant{{ stats.enseignants|pluralize:"s" }} passionné{{ stats.enseignants|pluralize:"s" }}</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-[#ECE7DF] shadow-soft">
+            <span class="text-2xl font-serif-soft font-bold text-brand-700">{{ stats.etudiants }}</span>
+            <p class="text-xs text-stone-600 mt-0.5 font-medium">étudiant{{ stats.etudiants|pluralize:"s" }} inscrit{{ stats.etudiants|pluralize:"s" }}</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-[#ECE7DF] shadow-soft">
+            <span class="text-2xl font-serif-soft font-bold text-brand-700">{{ stats.quiz }}</span>
+            <p class="text-xs text-stone-600 mt-0.5 font-medium">quiz pour s'entraîner</p>
+        </div>
+    </section>
+
+    <!-- 3. SECTION "REPRENEZ LÀ OÙ VOUS VOUS ÉTIEZ ARRÊTÉ" (100% DYNAMIQUE DEPUIS LA BDD) -->
+    <section class="space-y-4">
+        <div>
+            <h2 class="text-2xl font-serif-soft font-bold text-stone-900">Reprenez là où vous vous étiez arrêté</h2>
+            <p class="text-sm text-stone-500 mt-0.5">Un petit pas aujourd'hui, c'est déjà du progrès.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {% if inscriptions %}
+                {% for insc in inscriptions %}
+                <div class="bg-white rounded-2xl p-6 border border-[#ECE7DF] shadow-soft hover:shadow-floating transition">
+                    <h3 class="font-bold text-stone-900">{{ insc.cours.titre }}</h3>
+                    <p class="text-xs text-stone-500 mt-1">avec {{ insc.cours.enseignant.display_name }}</p>
+
+                    <!-- Barre de progression -->
+                    <div class="w-full bg-stone-100 rounded-full h-2 mt-4 overflow-hidden">
+                        <div class="bg-brand-500 h-2 rounded-full transition-all duration-500" style="width: {{ insc.progression_pourcentage }}%;"></div>
+                    </div>
+
+                    <p class="text-xs text-stone-500 mt-2 font-medium">
+                        {{ insc.nb_modules_consultes }} / {{ insc.total_modules }} modules terminés ({{ insc.progression_pourcentage }} %)
+                    </p>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-span-full bg-white rounded-2xl p-6 border border-[#ECE7DF] text-center space-y-2">
+                    {% if user.is_authenticated %}
+                        <p class="text-sm text-stone-600 font-medium">Vous n'avez pas encore d'inscription active.</p>
+                        <p class="text-xs text-stone-400">Inscrivez-vous à un cours ci-dessous pour démarrer votre progression.</p>
+                    {% else %}
+                        <p class="text-sm text-stone-600 font-medium">Connectez-vous pour retrouver vos cours en cours.</p>
+                        <div class="pt-2">
+                            <a href="{% url 'login' %}" class="px-5 py-2 bg-brand-700 hover:bg-brand-800 text-white font-semibold text-xs rounded-full transition inline-block">
+                                Se connecter
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- 4. SECTION "LES COURS DU MOMENT" (100% ISSUS DE LA BDD) -->
+    <section id="cours" class="space-y-6 scroll-mt-24">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-serif-soft font-bold text-stone-900">Les cours du moment</h2>
+                <p class="text-sm text-stone-500 mt-0.5">Choisis avec soin par nos enseignants.</p>
+            </div>
+            <a href="#cours" class="px-5 py-2 text-xs font-semibold text-stone-700 bg-white hover:bg-stone-50 border border-[#ECE7DF] rounded-full transition shadow-sm">
+                {{ cours_du_moment.count }} cours disponible{{ cours_du_moment.count|pluralize:"s" }}
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {% for cours in cours_du_moment %}
+            <div class="bg-white rounded-2xl border border-[#ECE7DF] shadow-soft overflow-hidden flex flex-col group hover:shadow-floating transition duration-300">
+                
+                <!-- En-tête coloré avec filigrane de lettre initiale -->
+                <div class="relative h-28 p-4 flex flex-col justify-between overflow-hidden" style="{{ cours.theme_color.header_bg }}">
+                    <span class="self-start text-[11px] font-semibold text-white px-3 py-1 rounded-full backdrop-blur-sm" style="background: {{ cours.theme_color.badge_bg }};">
+                        {{ cours.categorie|default:"Général" }}
+                    </span>
+                    <!-- Lettre géante en filigrane discret -->
+                    <span class="absolute -right-2 -bottom-6 font-serif-soft font-bold text-8xl pointer-events-none select-none" style="color: {{ cours.theme_color.watermark }};">
+                        {{ cours.initial_letter }}
+                    </span>
+                </div>
+
+                <!-- Corps de la carte -->
+                <div class="p-5 flex-grow flex flex-col justify-between space-y-4">
+                    <div>
+                        <h3 class="font-bold text-stone-900 text-base leading-snug">
+                            {{ cours.titre }}
+                        </h3>
+                        <p class="text-xs text-stone-500 mt-2 line-clamp-3 leading-relaxed">
+                            {{ cours.description|default:"Apprenez étape par étape avec des exemples concrets et un accompagnement bienveillant." }}
+                        </p>
+                    </div>
+
+                    <!-- Pied de carte : Enseignant et nombre de modules -->
+                    <div class="pt-3 border-t border-[#F2ECE3] flex items-center justify-between text-xs">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-6 h-6 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center text-[10px]">
+                                {{ cours.enseignant.initial }}
+                            </div>
+                            <span class="font-medium text-stone-700">{{ cours.enseignant.display_name }}</span>
+                        </div>
+                        <span class="text-stone-500 font-medium">{{ cours.total_modules }} module{{ cours.total_modules|pluralize:"s" }}</span>
+                    </div>
+                </div>
+
+            </div>
+            {% empty %}
+            <div class="col-span-full bg-white rounded-2xl p-8 border border-[#ECE7DF] text-center space-y-2">
+                <p class="text-sm text-stone-600 font-medium">Aucun cours publié pour le moment.</p>
+                <p class="text-xs text-stone-400">Les enseignants peuvent ajouter des cours depuis l'interface d'administration Django.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- 5. SECTION "COMMENT ÇA MARCHE ?" (3 ÉTAPES) -->
+    <section class="space-y-6 pt-4">
+        <h2 class="text-2xl font-serif-soft font-bold text-stone-900">Comment ça marche ?</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- Étape 1 -->
+            <div class="bg-white rounded-2xl p-6 border border-[#ECE7DF] shadow-soft space-y-3">
+                <div class="w-8 h-8 rounded-full bg-amber-400 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+                    1
+                </div>
+                <h3 class="font-bold text-stone-900 text-base">Choisissez un cours</h3>
+                <p class="text-xs text-stone-500 leading-relaxed">
+                    Parcourez le catalogue, lisez le programme et commencez en un clic.
+                </p>
+            </div>
+
+            <!-- Étape 2 -->
+            <div class="bg-white rounded-2xl p-6 border border-[#ECE7DF] shadow-soft space-y-3">
+                <div class="w-8 h-8 rounded-full bg-coral-400 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+                    2
+                </div>
+                <h3 class="font-bold text-stone-900 text-base">Avancez module par module</h3>
+                <p class="text-xs text-stone-500 leading-relaxed">
+                    Texte, PDF ou vidéo : chaque étape validée fait grandir votre barre de progression.
+                </p>
+            </div>
+
+            <!-- Étape 3 -->
+            <div class="bg-white rounded-2xl p-6 border border-[#ECE7DF] shadow-soft space-y-3">
+                <div class="w-8 h-8 rounded-full bg-teal-500 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+                    3
+                </div>
+                <h3 class="font-bold text-stone-900 text-base">Testez-vous sans stress</h3>
+                <p class="text-xs text-stone-500 leading-relaxed">
+                    Des quiz corrigés immédiatement, avec la possibilité de réessayer selon le cours.
+                </p>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- 6. BANNIÈRE APPEL À L'ACTION POUR LES ENSEIGNANTS -->
+    <section class="bg-brand-700 text-white rounded-3xl p-8 sm:p-10 shadow-floating flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="space-y-2 text-center md:text-left">
+            <h2 class="text-2xl sm:text-3xl font-serif-soft font-bold">
+                Vous enseignez ? Partagez ce que vous savez.
+            </h2>
+            <p class="text-sm text-emerald-100 max-w-xl">
+                Créez vos cours, ajoutez des quiz et suivez les progrès de vos étudiants.
+            </p>
+        </div>
+
+        <div>
+            <a href="{% if user.is_authenticated %}{% url 'admin:index' %}{% else %}{% url 'register' %}{% endif %}" class="px-8 py-3.5 bg-amber-400 hover:bg-amber-300 text-stone-900 font-bold text-sm rounded-full transition shadow-md whitespace-nowrap inline-block">
+                Rejoindre EduFlex
+            </a>
+        </div>
+    </section>
+
+</div>
+{% endblock %}
