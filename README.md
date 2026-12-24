@@ -67,12 +67,17 @@ EduFlex/
    python manage.py migrate
    ```
 
-5. **Create an admin account (optional)**
+5. **Load sample courses & quizzes (optional)**
+   ```bash
+   python manage.py seed_data
+   ```
+
+6. **Create an admin account (optional)**
    ```bash
    python manage.py createsuperuser
    ```
 
-6. **Run the development server**
+7. **Run the development server**
    ```bash
    python manage.py runserver
    ```
